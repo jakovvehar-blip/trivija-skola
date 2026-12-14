@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivija Škola – Povijest · Geografija · Filozofija · Sociologija</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#181b22; --panel2:#1f232d; --text:#e8eaed;
+    --muted:#9aa0aa; --accent:#7aa2ff; --ok:#3ddc84; --bad:#ff5b6a;
+    --border:#2a2f3a; --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--text); min-height:100vh;
+    font-family:"Segoe UI", system-ui, sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  #app{width:100%; max-width:640px;}
+  .screen{display:none; animation:fade .25s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .panel{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius); padding:28px;
+  }
+  h1{text-align:center; font-size:2rem; margin-bottom:6px;}
+  h2{margin-bottom:18px;}
+  .sub{text-align:center; color:var(--muted); margin-bottom:24px;}
+  .btn{
+    display:block; width:100%; padding:16px; margin-bottom:14px;
+    background:var(--panel2); color:var(--text); border:1px solid var(--border);
+    border-radius:var(--radius); font-size:1.15rem; cursor:pointer;
+    transition:background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover{background:#262b37; border-color:var(--accent);}
+  .btn:active{transform:scale(.99);}
+  .btn.small{display:inline-block; width:auto; padding:9px 16px; font-size:.95rem; margin:0 8px 8px 0;}
+  .btn.danger{border-color:#5a2630;}
+  .btn.danger:hover{border-color:var(--bad); background:#2b1a1e;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .grid .btn{margin:0;}
+  .qtext{font-size:1.25rem; line-height:1.5; margin-bottom:22px;}
+  .score{color:var(--muted); font-size:.95rem; margin-bottom:16px;}
+  .tf .btn{text-align:left;}
+  .feedback{margin-top:16px; padding:14px; border-radius:10px; display:none; font-weight:600;}
+  .feedback.ok{display:block; background:#132a1c; color:var(--ok); border:1px solid #1f4a2e;}
+  .feedback.bad{display:block; background:#2b1417; color:var(--bad); border:1px solid #55222a;}
+  .progress{height:6px; background:var(--panel2); border-radius:3px; margin-bottom:20px; overflow:hidden;}
+  .progress div{height:100%; background:var(--accent); width:0; transition:width .3s;}
+  input[type=text], textarea, select{
+    width:100%; padding:12px; margin-bottom:14px; background:var(--panel2);
+    color:var(--text); border:1px solid var(--border); border-radius:10px;
+    font-size:1rem; font-family:inherit;
+  }
+  textarea{min-height:70px; resize:vertical;}
+  label{display:block; color:var(--muted); font-size:.9rem; margin-bottom:6px;}
+  .qitem{
+    background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+    padding:14px; margin-bottom:12px;
+  }
+  .qitem .txt{margin-bottom:8px; line-height:1.4;}
+  .qitem .meta{color:var(--muted); font-size:.85rem; margin-bottom:10px;}
+  .qitem .meta span.tf{color:var(--accent);} .qitem .meta span.mc{color:#c792ea;}
+  .topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .topbar button{background:none; border:1px solid var(--border); color:var(--muted);
+    border-radius:8px; padding:8px 14px; cursor:pointer;}
+  .topbar button:hover{color:var(--text); border-color:var(--accent);}
+  .empty{color:var(--muted); text-align:center; padding:24px; font-style:italic;}
+  .result-big{text-align:center; font-size:1.6rem; margin:18px 0;}
+  .pct{font-size:3rem; text-align:center; font-weight:700;}
+  .hint{color:var(--muted); font-size:.85rem; margin-top:10px;}
+  .opt-letter{color:var(--accent); font-weight:700; margin-right:8px;}
+  footer{text-align:center; color:var(--muted); font-size:.8rem; margin-top:16px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <div class="screen active panel" id="scr-title">
+    <h1>🎓 Trivija Škola</h1>
+    <p class="sub">Povijest · Geografija · Filozofija · Sociologija<br>1. – 4. razred srednje škole</p>
+    <div class="grid">
+      <button class="btn" id="btn-play">▶ Igraj</button>
+      <button class="btn" id="btn-edit">✏️ Uredi</button>
+    </div>
+    <p class="hint">Pitanja se automatski spremaju u tvoj preglednik. Broj pitanja nije ograničen.</p>
+  </div>
+
+  <!-- GRADE -->
+  <div class="screen panel" id="scr-grade">
+    <div class="topbar"><span id="grade-mode-label"></span><button class="back-title">← Natrag</button></div>
+    <h2>Odaberi razred</h2>
+    <div class="grid">
+      <button class="btn" data-grade="1">1. razred</button>
+      <button class="btn" data-grade="2">2. razred</button>
+      <button class="btn" data-grade="3">3. razred</button>
+      <button class="btn" data-grade="4">4. razred</button>
+    </div>
+  </div>
+
+  <!-- SUBJECT -->
+  <div class="screen panel" id="scr-subject">
+    <div class="topbar"><button class="back-grade">← Natrag</button></div>
+    <h2>Odaberi predmet</h2>
+    <div class="grid">
+      <button class="btn" data-subject="povijest">📜 Povijest</button>
+      <button class="btn" data-subject="geografija">🌍 Geografija</button>
+      <button class="btn" data-subject="filozofija">🧠 Filozofija</button>
+      <button class="btn" data-subject="sociologija">👥 Sociologija</button>
+    </div>
+  </div>
+
+  <!-- PLAY -->
+  <div class="screen panel" id="scr-play">
+    <div class="topbar"><span id="play-label"></span><button class="back-subject">← Prekini</button></div>
+    <div class="progress"><div id="play-progress"></div></div>
+    <p class="score" id="play-score"></p>
+    <div class="qtext" id="play-q"></div>
+    <div id="play-answers"></div>
+    <div class="feedback" id="play-feedback"></div>
+    <button class="btn" id="play-next" style="display:none;">Sljedeće pitanje →</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen panel" id="scr-result">
+    <h2>Rezultat</h2>
+    <div class="pct" id="result-pct"></div>
+    <p class="result-big" id="result-text"></p>
+    <button class="btn" id="btn-again">🔁 Igraj ponovno</button>
+    <button class="btn" id="btn-home">🏠 Glavni meni</button>
+  </div>
+
+  <!-- EDIT -->
+  <div class="screen panel" id="scr-edit">
+    <div class="topbar"><span id="edit-label"></span><button class="back-subject">← Natrag</button></div>
+    <button class="btn" id="btn-add-q">➕ Dodaj novo pitanje</button>
+    <h2 style="margin-top:8px;">Pitanja</h2>
+    <div id="edit-list"></div>
+  </div>
+
+  <!-- EDIT FORM -->
+  <div class="screen panel" id="scr-form">
+    <div class="topbar"><button class="back-edit">← Odustani</button></div>
+    <h2 id="form-title">Novo pitanje</h2>
+    <label for="f-type">Tip pitanja</label>
+    <select id="f-type">
+      <option value="tf">Točno ili netočno</option>
+      <option value="mc">Pitanje s 4 odgovora</option>
+    </select>
+    <label for="f-text">Tekst pitanja</label>
+    <textarea id="f-text" placeholder="Napiši pitanje..."></textarea>
+    <div id="f-tf-answers">
+      <label>Je li tvrdnja točna?</label>
+      <select id="f-answer-tf">
+        <option value="true">Točno (DA)</option>
+        <option value="false">Netočno (NE)</option>
+      </select>
+    </div>
+    <div id="f-mc-answers" style="display:none;">
+      <label>A) Odgovor 1</label><input type="text" id="f-mc0">
+      <label>B) Odgovor 2</label><input type="text" id="f-mc1">
+      <label>C) Odgovor 3</label><input type="text" id="f-mc2">
+      <label>D) Odgovor 4</label><input type="text" id="f-mc3">
+      <label for="f-answer-mc">Točan odgovor</label>
+      <select id="f-answer-mc">
+        <option value="0">A</option><option value="1">B</option>
+        <option value="2">C</option><option value="3">D</option>
+      </select>
+    </div>
+    <button class="btn" id="btn-save-q" style="margin-top:10px;">💾 Spremi pitanje</button>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// PODACI – pocetni (seed) pitanja. Sve se sprema u localStorage.
+// Struktura: questions[grade][subject] = [ {t, type, a, opts?} ]
+//   type: "tf" (a = true/false)  |  "mc" (a = index 0-3, opts = 4 stringa)
+// ============================================================
+const STORE_KEY = "trivija_skola_v1";
+
+const SEED = {
+  1: {
+    povijest: [
+      {type:"tf", t:"Hrvatska je postala neovisna država 1991. godine.", a:true},
+      {type:"mc", t:"U kojem je godištu održana bitka kod Termopila?", opts:["500. pr. Kr.","480. pr. Kr.","400. pr. Kr.","390. pr. Kr."], a:1},
+      {type:"tf", t:"Julije Cezar je bio prvi rimski car.", a:false},
+      {type:"mc", t:"Tko je napisao 'Povijest' o grčko-perzijskim ratovima?", opts:["Tukidid","Plutarh","Herodot","Homer"], a:2}
+    ],
+    geografija: [
+      {type:"tf", t:"Najdulja rijeka svijeta je Amazona.", a:false},
+      {type:"mc", t:"Koji je najveći ocean na Zemlji?", opts:["Atlantski","Indijski","Tihi","Arktički"], a:2},
+      {type:"tf", t:"Hrvatska izlazi na Jadransko more.", a:true},
+      {type:"mc", t:"Koji je najviši vrh Europe (uklj. Kavkaz)?", opts:["Mont Blanc","Elbrus","Matterhorn","Etna"], a:1}
+    ],
+    filozofija: [
+      {type:"tf", t:"Sokrat je bio učitelj Platona.", a:true},
+      {type:"mc", t:"Tko je napisao 'Državu'?", opts:["Aristotel","Platon","Cicero","Epikur"], a:1},
+      {type:"tf", t:"'Cogito, ergo sum' pripisuje se Descartesu.", a:true}
+    ],
+    sociologija: [
+      {type:"tf", t:"Sociologija se razvila kao znanost u 19. stoljeću.", a:true},
+      {type:"mc", t:"Tko se smatra ocem sociologije?", opts:["Karl Marx","Émile Durkheim","Auguste Comte","Max Weber"], a:2},
+      {type:"tf", t:"Primarna grupa je velika i anonimna grupa.", a:false}
+    ]
+  },
+  2: {
+    povijest: [
+      {type:"tf", t:"Hrvatska državnost se slavi 30. svibnja.", a:true},
+      {type:"mc", t:"Kada je potvrđena hrvatsko-ugarska personalna unija (paktovi)?", opts:["925.","1102.","1102. pr. Kr.","1527."], a:1},
+      {type:"tf", t:"Bitka na Mohačkom polju dogodila se 1526. godine.", a:true}
+    ],
+    geografija: [
+      {type:"mc", t:"Kolika je površina Hrvatske (približno)?", opts:["46 000 km²","56 000 km²","66 000 km²","36 000 km²"], a:1},
+      {type:"tf", t:"Dinara je najviša planina Hrvatske.", a:true},
+      {type:"mc", t:"Koji prirodni resurs je najvažniji za hrvatski turizam?", opts:["Ugljen","More i obala","Nafta","Šume"], a:1}
+    ],
+    filozofija: [
+      {type:"tf", t:"Aristotel je osnovao Licej.", a:true},
+      {type:"mc", t:"Koji filozof je poznat po teoriji ideja?", opts:["Platon","Sokrat","Hume","Kant"], a:0},
+      {type:"tf", t:"Stoicizam je filozofska škola iz antike.", a:true}
+    ],
+    sociologija: [
+      {type:"mc", t:"Tko je napisao 'Samoubojstvo' (1897.)?", opts:["Max Weber","Émile Durkheim","Herbert Spencer","Karl Marx"], a:1},
+      {type:"tf", t:"Kultura se prenosi učenjem, ne nasljeđivanjem.", a:true},
+      {type:"mc", t:"Koji je pojam za pravila ponašanja u društvu?", opts:["Vrijednosti","Norme","Sankcije","Role"], a:1}
+    ]
+  },
+  3: {
+    povijest: [
+      {type:"tf", t:"Prvi svjetski rat počeo je 1914. godine.", a:true},
+      {type:"mc", t:"U kojem gradu je sastavljen 'Južnoslavenski odbor'?", opts:["Beograd","Zagreb","London","Trst"], a:2},
+      {type:"tf", t:"Vidovdanski ustav donesen je 1921. godine.", a:true},
+      {type:"mc", t:"Tko je bio vođa NDH?", opts:["Slavko Kvaternik","Ante Pavelić","Andrija Artuković","Mile Budak"], a:1}
+    ],
+    geografija: [
+      {type:"mc", t:"Koliko stanovnika ima Hrvatska (približno, prema popisu 2021.)?", opts:["3,9 milijuna","4,3 milijuna","5,1 milijun","2,9 milijuna"], a:0},
+      {type:"tf", t:"Hrvatska se sastoji od 4 prirodno-geografske regije.", a:true},
+      {type:"mc", t:"Koji grad ima najviše stanovnika u Hrvatskoj?", opts:["Split","Zagreb","Rijeka","Osijek"], a:1}
+    ],
+    filozofija: [
+      {type:"tf", t:"René Descartes bio je racionalist.", a:true},
+      {type:"mc", t:"Tko je napisao 'Kritiku čistog uma'?", opts:["Hegel","Hume","Kant","Spinoza"], a:2},
+      {type:"tf", t:"Utilitarizam tvrdi da je ispravno ono što donosi najviše dobra.", a:true}
+    ],
+    sociologija: [
+      {type:"mc", t:"Tko je razvio teoriju birokracije?", opts:["Marx","Weber","Durkheim","Parsons"], a:1},
+      {type:"tf", t:"Društvena mobilnost znači promjenu položaja u društvenoj strukturi.", a:true},
+      {type:"mc", t:"Koji je pojam za očekivano ponašanje vezano uz položaj?", opts:["Norma","Status","Uloga (rola)","Institucija"], a:2}
+    ]
+  },
+  4: {
+    povijest: [
+      {type:"tf", t:"Hrvatska je primljena u NATO 2009. godine.", a:true},
+      {type:"mc", t:"Hrvatska je ušla u EU:", opts:["2011.","2013.","2015.","2009."], a:1},
+      {type:"tf", t:"Deindustrijalizacija znači smanjenje udjela industrije u gospodarstvu.", a:true}
+    ],
+    geografija: [
+      {type:"mc", t:"Kolika je duljina hrvatske obale (približno, s otocima)?", opts:["1 200 km","1 800 km","5 800 km","2 500 km"], a:2},
+      {type:"tf", t:"Velebit je najdulja hrvatska planina.", a:true},
+      {type:"mc", t:"Koji je najveći hrvatski otok (po površini, blizu Cresa)?", opts:["Krk","Cres","Brač","Hvar"], a:1}
+    ],
+    filozofija: [
+      {type:"tf", t:"Egzistencijalizam naglašava slobodu i odgovornost pojedinca.", a:true},
+      {type:"mc", t:"Tko je napisao 'Bit i vrijeme'?", opts:["Sartre","Heidegger","Husserl","Camus"], a:1},
+      {type:"tf", t:"Pozitivizam tvrdi da je znanje temeljeno na znanstvenoj metodi.", a:true}
+    ],
+    sociologija: [
+      {type:"mc", t:"Koji sociolog je uveo pojam 'kulturni kapital'?", opts:["Pierre Bourdieu","Talcott Parsons","Émile Durkheim","George Herbert Mead"], a:0},
+      {type:"tf", t:"Globalizacija označava povezivanje svijeta u jedno društvo.", a:true},
+      {type:"mc", t:"Sociološki pojam 'socijalizacija' odnosi se na:", opts:["Učenje kulturnih normi","Kupnju robe","Ekonomski rast","Političke izbore"], a:0}
+    ]
+  }
+};
+
+// ============================================================
+// Spremište
+// ============================================================
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  }catch(e){}
+  const fresh = JSON.parse(JSON.stringify(SEED));
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(fresh)); }catch(e){}
+  return fresh;
+}
+function saveStore(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){}
+}
+let store = loadStore();
+const SUBJECTS = { povijest:"Povijest", geografija:"Geografija", filozofija:"Filozofija", sociologija:"Sociologija" };
+
+let mode = "play";              // "play" | "edit"
+let grade = "1", subject = "povijest";
+let deck = [], qi = 0, score = 0;
+let editingIndex = -1;          // -1 = novo pitanje
+
+// ============================================================
+// Ekrani
+// ============================================================
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function goGrade(m){
+  mode = m;
+  document.getElementById("grade-mode-label").textContent =
+    mode === "play" ? "🎮 Način: Igra" : "✏️ Način: Uređivanje";
+  show("scr-grade");
+}
+function goSubject(){
+  show("scr-subject");
+}
+function startPlay(){
+  deck = shuffle([...((store[grade] && store[grade][subject]) || [])]);
+  if (deck.length === 0){ alert("Nema pitanja za ovaj predmet i razred! Dodaj ih u uređivaču."); return; }
+  qi = 0; score = 0;
+  document.getElementById("play-label").textContent = SUBJECTS[subject] + " · " + grade + ". razred";
+  renderQuestion();
+  show("scr-play");
+}
+function startEdit(){
+  document.getElementById("edit-label").textContent = "✏️ " + SUBJECTS[subject] + " · " + grade + ". razred";
+  renderEditList();
+  show("scr-edit");
+}
+
+// ============================================================
+// Igra
+// ============================================================
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function renderQuestion(){
+  const q = deck[qi];
+  const fb = document.getElementById("play-feedback");
+  fb.className = "feedback"; fb.textContent = "";
+  document.getElementById("play-next").style.display = "none";
+  document.getElementById("play-progress").style.width = (qi / deck.length * 100) + "%";
+  document.getElementById("play-score").textContent = "Pitanje " + (qi+1) + " / " + deck.length + " · Točno: " + score;
+  document.getElementById("play-q").textContent = q.t;
+
+  const box = document.getElementById("play-answers");
+  box.innerHTML = ""; box.className = "";
+  if (q.type === "tf"){
+    box.className = "tf";
+    [["true","✅ Točno (DA)"],["false","❌ Netočno (NE)"]].forEach(function(pair){
+      const b = document.createElement("button");
+      b.className = "btn"; b.textContent = pair[1];
+      b.onclick = function(){ answer(pair[0] === "true"); };
+      box.appendChild(b);
+    });
+  } else {
+    q.opts.forEach(function(opt, i){
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.innerHTML = '<span class="opt-letter">' + "ABCD"[i] + ')</span>' + esc(opt);
+      b.onclick = function(){ answer(i === q.a); };
+      box.appendChild(b);
+    });
+  }
+}
+function answer(correct){
+  const q = deck[qi];
+  if (correct) score++;
+  const fb = document.getElementById("play-feedback");
+  fb.className = "feedback " + (correct ? "ok" : "bad");
+  let correctText = "";
+  if (!correct){
+    correctText = q.type === "tf"
+      ? " Točan odgovor: " + (q.a ? "Točno (DA)" : "Netočno (NE)") + "."
+      : " Točan odgovor: " + "ABCD"[q.a] + ") " + q.opts[q.a] + ".";
+  }
+  fb.textContent = (correct ? "🎉 Točno!" : "😬 Netočno.") + correctText;
+  document.getElementById("play-score").textContent =
+    "Pitanje " + (qi+1) + " / " + deck.length + " · Točno: " + score;
+  document.getElementById("play-next").style.display = "block";
+}
+function nextQuestion(){
+  qi++;
+  if (qi >= deck.length){ showResult(); } else { renderQuestion(); }
+}
+function showResult(){
+  const pct = Math.round(score / deck.length * 100);
+  document.getElementById("result-pct").textContent = pct + "%";
+  let msg;
+  if (pct === 100) msg = "Savršeno! 🏆";
+  else if (pct >= 75) msg = "Odlično! 🌟";
+  else if (pct >= 50) msg = "Dobro, ali može bolje. 💪";
+  else msg = "Vrijeme je za malo učenja. 📚";
+  let extra = "";
+  if (deck.length < 10){
+    extra = '<br><small style="color:var(--muted)">Samo ' + deck.length +
+      ' pitanja u banci – dodaj ih više u uređivaču za teži i bolji test!</small>';
+  }
+  document.getElementById("result-text").innerHTML =
+    score + " / " + deck.length + " točno<br>" + msg + extra;
+  show("scr-result");
+}
+
+// ============================================================
+// Uređivač
+// ============================================================
+function esc(s){ const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function renderEditList(){
+  const list = (store[grade] && store[grade][subject]) || [];
+  const box = document.getElementById("edit-list");
+  document.getElementById("edit-label").textContent =
+    "✏️ " + SUBJECTS[subject] + " · " + grade + ". razred · " + list.length + " pitanja";
+  box.innerHTML = "";
+  if (list.length === 0){
+    box.innerHTML = '<p class="empty">Još nema pitanja. Dodaj prvo pitanje!</p>';
+    return;
+  }
+  list.forEach(function(q, i){
+    const div = document.createElement("div");
+    div.className = "qitem";
+    let typeHtml;
+    if (q.type === "tf"){
+      typeHtml = '<span class="tf">Točno/Netočno</span> · Točan odgovor: ' + (q.a ? "DA (točno)" : "NE (netočno)");
+    } else {
+      typeHtml = '<span class="mc">4 odgovora</span> · Točan: ' + "ABCD"[q.a] + ') ' + esc(q.opts[q.a]);
+    }
+    div.innerHTML =
+      '<div class="txt">' + (i+1) + '. ' + esc(q.t) + '</div>' +
+      '<div class="meta">' + typeHtml + '</div>' +
+      '<button class="btn small" data-act="edit">✏️ Uredi</button>' +
+      '<button class="btn small danger" data-act="del">🗑 Obriši</button>';
+    div.querySelector('[data-act=edit]').onclick = function(){ openForm(i); };
+    div.querySelector('[data-act=del]').onclick = function(){
+      if (confirm("Obrisati ovo pitanje?")){ store[grade][subject].splice(i,1); saveStore(); renderEditList(); }
+    };
+    box.appendChild(div);
+  });
+}
+function openForm(i){
+  editingIndex = i;
+  const q = i >= 0 ? store[grade][subject][i] : null;
+  document.getElementById("form-title").textContent = i >= 0 ? "Uredi pitanje" : "Novo pitanje";
+  document.getElementById("f-type").value = q ? q.type : "tf";
+  document.getElementById("f-text").value = q ? q.t : "";
+  document.getElementById("f-answer-tf").value = (q && q.type === "tf") ? String(q.a) : "true";
+  document.getElementById("f-answer-mc").value = (q && q.type === "mc") ? String(q.a) : "0";
+  ["f-mc0","f-mc1","f-mc2","f-mc3"].forEach(function(id, k){
+    document.getElementById(id).value = (q && q.type === "mc") ? q.opts[k] : "";
+  });
+  syncTypeVisibility();
+  show("scr-form");
+}
+function syncTypeVisibility(){
+  const isTf = document.getElementById("f-type").value === "tf";
+  document.getElementById("f-tf-answers").style.display = isTf ? "block" : "none";
+  document.getElementById("f-mc-answers").style.display = isTf ? "none" : "block";
+}
+function saveQuestion(){
+  const type = document.getElementById("f-type").value;
+  const t = document.getElementById("f-text").value.trim();
+  if (!t){ alert("Napiši tekst pitanja!"); return; }
+  let q;
+  if (type === "tf"){
+    q = { type:"tf", t:t, a: document.getElementById("f-answer-tf").value === "true" };
+  } else {
+    const opts = ["f-mc0","f-mc1","f-mc2","f-mc3"].map(function(id){
+      return document.getElementById(id).value.trim();
+    });
+    if (opts.some(function(o){ return !o; })){ alert("Popuni sva 4 odgovora!"); return; }
+    q = { type:"mc", t:t, opts:opts, a: parseInt(document.getElementById("f-answer-mc").value, 10) };
+  }
+  if (!store[grade]) store[grade] = {};
+  if (!store[grade][subject]) store[grade][subject] = [];
+  if (editingIndex >= 0) store[grade][subject][editingIndex] = q;
+  else store[grade][subject].push(q);
+  saveStore();
+  renderEditList();
+  show("scr-edit");
+}
+
+// ============================================================
+// Događaji
+// ============================================================
+document.getElementById("btn-play").onclick = function(){ goGrade("play"); };
+document.getElementById("btn-edit").onclick = function(){ goGrade("edit"); };
+document.querySelectorAll("#scr-grade [data-grade]").forEach(function(b){
+  b.onclick = function(){ grade = b.dataset.grade; goSubject(); };
+});
+document.querySelectorAll("#scr-subject [data-subject]").forEach(function(b){
+  b.onclick = function(){ subject = b.dataset.subject; if (mode === "play") startPlay(); else startEdit(); };
+});
+
+document.querySelectorAll(".back-title").forEach(function(b){ b.onclick = function(){ show("scr-title"); }; });
+document.querySelectorAll(".back-grade").forEach(function(b){ b.onclick = function(){ show("scr-grade"); }; });
+document.querySelectorAll(".back-subject").forEach(function(b){ b.onclick = function(){ show("scr-subject"); }; });
+document.querySelectorAll(".back-edit").forEach(function(b){ b.onclick = function(){ renderEditList(); show("scr-edit"); }; });
+
+document.getElementById("play-next").onclick = nextQuestion;
+document.getElementById("btn-again").onclick = startPlay;
+document.getElementById("btn-home").onclick = function(){ show("scr-title"); };
+document.getElementById("btn-add-q").onclick = function(){ openForm(-1); };
+document.getElementById("btn-save-q").onclick = saveQuestion;
+document.getElementById("f-type").onchange = syncTypeVisibility;
+</script>
+</body>
+</html>
